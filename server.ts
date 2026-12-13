@@ -45,9 +45,35 @@ async function startServer() {
       geminiConnected: hasGeminiKey(),
       ttsConnected: hasGeminiKey(),
       ffmpegAvailable: renderCaps.hasFfmpeg,
+      ffprobeAvailable: renderCaps.hasFfprobe,
       ffmpegVersion: renderCaps.ffmpegVersion,
       thaiFontsAvailable: renderCaps.hasThaiFonts,
       storageReady: fs.existsSync(AUDIO_DIR) && fs.existsSync(RENDERS_DIR),
+      mode: hasGeminiKey() ? 'gemini-connected' : 'nova-local',
+    });
+  });
+
+  app.get('/api/status', async (_req, res) => {
+    const renderCaps = await checkRenderCapabilities();
+    res.json({
+      ok: true,
+      service: 'NOVA AI Studio',
+      version: '1',
+      mode: hasGeminiKey() ? 'gemini-connected' : 'nova-local',
+      providers: {
+        director: hasGeminiKey() ? 'gemini' : 'nova-local',
+        ideas: hasGeminiKey() ? 'gemini' : 'nova-local',
+        translator: hasGeminiKey() ? 'gemini' : 'nova-local',
+        tts: hasGeminiKey() ? 'gemini' : 'not-configured',
+        sfx: 'local-pcm',
+        render: renderCaps.hasFfmpeg && renderCaps.hasFfprobe ? 'ffmpeg' : 'unavailable',
+      },
+      capabilities: {
+        textAi: true,
+        localAnimationPlanning: true,
+        realMp4Export: renderCaps.hasFfmpeg && renderCaps.hasFfprobe,
+        thaiFonts: renderCaps.hasThaiFonts,
+      },
     });
   });
 
@@ -203,7 +229,10 @@ async function startServer() {
           name: 'Gemini Speech TTS (v1beta)',
           connected: geminiConnected,
           supportsThai: true,
-          models: ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'],
+          models: [
+            process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts',
+            process.env.GEMINI_TTS_DESIGN_MODEL || 'gemini-2.5-flash-preview-tts',
+          ],
           note: geminiConnected
             ? 'เชื่อมต่อพร้อมใช้งานจริง (สร้างไฟล์ WAV 24kHz ภาษาไทยได้ทันที)'
             : 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Settings > Secrets',
@@ -255,7 +284,9 @@ async function startServer() {
         url: `/api/media/audio/${filename}`,
         durationSec,
         sizeBytes: wavBuffer.length,
-        provider: useDesignModel ? 'gemini-3.8-flash-tts' : 'gemini-3.8-flash-lite-tts',
+        provider: useDesignModel
+          ? (process.env.GEMINI_TTS_DESIGN_MODEL || 'gemini-2.5-flash-preview-tts')
+          : (process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts'),
       });
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'TTS generation failed';

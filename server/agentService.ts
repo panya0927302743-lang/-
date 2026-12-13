@@ -24,9 +24,9 @@ async function generateJsonWithRetry(
   responseSchema: Record<string, unknown>
 ): Promise<string> {
   const modelsToTry: Array<{ model: string; useThinking: boolean }> = [
-    { model: 'gemini-4-hydrogen', useThinking: true },
-    { model: 'gemini-4-hydrogen', useThinking: true },
-    { model: 'gemini-3.5-flash-lite', useThinking: false },
+    { model: process.env.GEMINI_TEXT_MODEL || 'gemini-2.5-flash', useThinking: true },
+    { model: process.env.GEMINI_TEXT_FALLBACK_MODEL || 'gemini-2.5-flash-lite', useThinking: false },
+    { model: 'gemini-2.5-flash-lite', useThinking: false },
   ];
 
   let lastErr: unknown = null;
@@ -104,6 +104,75 @@ export async function runAutonomousDirectorPipeline(params: {
   const cached = getCached<Record<string, unknown>>(cacheKey);
   if (cached) {
     return { ...cached, cacheHit: true };
+  }
+
+  if (!hasGeminiKey()) {
+    const dur = Math.min(Math.max(Number(params.durationSec || 30), 12), 90);
+    const sceneCount = Math.min(Math.max(Math.round(dur / 5.5), 3), 8);
+    const perScene = Math.round(dur / sceneCount);
+    const backgrounds = ['deep_gradient', 'prism_light', 'ocean_caustics', 'grid_tech', 'starfield', 'sunset_cinema'];
+    const visuals = ['kinetic_text', 'shape_orb', 'light_ray', 'chart_bar', 'character_presenter', 'water_molecule'];
+    const result = {
+      directorBrief: {
+        projectTitle: `NOVA: ${params.idea}`,
+        targetAudience: 'ผู้ชมทั่วไปที่ต้องการเข้าใจเรื่องราวอย่างรวดเร็ว',
+        videoGoal: 'นำเสนอไอเดียอย่างชัดเจนและน่าติดตาม',
+        creativeConcept: `เล่า ${params.idea} ด้วยสถาปัตยกรรม Hook → Insight → Climax → Takeaway`,
+        recommendedVoice: recommendVoiceForContent(params.idea, params.style, params.preferredVoice).voiceName,
+        recommendedSpeed: recommendVoiceForContent(params.idea, params.style, params.preferredVoice).speed,
+        colorGrade: ['natural', 'cinematic_teal', 'warm_doc', 'high_contrast'].includes(params.preferredColorGrade || '')
+          ? params.preferredColorGrade
+          : 'cinematic_teal',
+      },
+      creativeMeta: {
+        styleGuide: `${params.style} · คอมโพสิตชัดเจน · Movement มีจังหวะ`,
+        pacingNote: 'เปิดอย่างรวดเร็ว เพิ่มข้อมูลทีละชั้น และลดความเร็วตอนสรุป',
+        storyArc: {
+          hook: 'เปิดด้วยคำถามหรือคอนทราสต์ที่ชัด',
+          turningPoint: 'แสดงข้อเท็จจริงหรือมุมมองสำคัญ',
+          climax: 'เชื่อมข้อมูลเข้ากับผลกระทบ',
+          conclusion: 'สรุปข้อควรจำและ Call to Action',
+        },
+        characters: [],
+        researchFacts: [
+          { claim: 'เนื้อหาควรแยกข้อเท็จจริงออกจากการตีความ', source: 'หลักการสารคดีที่ตรวจสอบได้', confidence: 'high' },
+        ],
+      },
+      scenes: Array.from({ length: sceneCount }, (_, index) => ({
+        title: index === 0 ? 'Hook เปิดเรื่อง' : index === sceneCount - 1 ? 'สรุปและปิดเรื่อง' : `Insight ${index}`,
+        duration: perScene,
+        backgroundType: backgrounds[index % backgrounds.length],
+        primaryColor: index % 2 === 0 ? '#38BDF8' : '#8B5CF6',
+        secondaryColor: index % 2 === 0 ? '#F59E0B' : '#22D3EE',
+        headline: index === 0 ? params.idea : index === sceneCount - 1 ? 'นำความรู้ไปใช้ได้ทันที' : `มุมมองสำคัญที่ ${index}`,
+        subheadline: 'กระชับชัดเจนและเชื่อมโยงภาพ',
+        visualType: visuals[index % visuals.length],
+        animationPreset: ['kinetic_pop', 'fade_slide_up', 'orbit', 'chart_grow', 'ray_sweep', 'float_wave'][index % 6],
+        cameraNote: 'Pan และ Zoom แบบค่อยเป็นค่อยไป',
+        startZoom: 0.94,
+        endZoom: 1.12,
+        startX: -2,
+        endX: 3,
+        transitionType: ['crossfade', 'wipe_left', 'zoom_cut', 'slide_up'][index % 4],
+        sfxType: index === 0 ? 'riser' : index === sceneCount - 1 ? 'chime' : 'documentary_pad',
+        voiceText: index === 0
+          ? `${params.idea} ถ้าเราดูให้ลึกขึ้น จะพบว่ามีองค์ประกอบสำคัญที่เชื่อมกัน`
+          : index === sceneCount - 1
+            ? 'สรุปแล้ว สิ่งสำคัญคือเข้าใจบริบท และนำข้อสรุปไปตรวจสอบกับหลักฐานจริง'
+            : `มุมมองที่ ${index} ช่วยเราเห็นความเชื่อมโยงของเนื้อหาได้ชัดขึ้น`,
+        voiceStyle: 'Clear, natural documentary narration',
+        subtitleText: index === 0 ? params.idea : index === sceneCount - 1 ? 'สรุปและนำไปใช้' : `มุมมองสำคัญ ${index}`,
+        chartData: index === 3 ? [
+          { label: 'องค์ประกอบ', value: 78, color: '#38BDF8' },
+          { label: 'บริบท', value: 92, color: '#8B5CF6' },
+          { label: 'ผลลัพธ์', value: 68, color: '#F59E0B' },
+        ] : undefined,
+      })),
+      provider: 'nova-local',
+      cacheHit: false,
+    };
+    setCached(cacheKey, result);
+    return result;
   }
 
   const ai = getAiClient();
@@ -273,6 +342,41 @@ export async function planNaturalLanguageEdit(params: {
     }>;
   };
 }) {
+  if (!hasGeminiKey()) {
+    const command = params.command.toLowerCase();
+    const operations: Array<Record<string, unknown>> = [];
+    if (/cinematic|ภาพยนตร์|cinema/.test(command)) {
+      operations.push({ type: 'set_color_grade', summary: 'ปรับโทนภาพเป็น Cinematic Teal', targetSceneIndex: -1, colorGrade: 'cinematic_teal' });
+    }
+    if (/subtitle|คำบรรยาย/.test(command)) {
+      operations.push({ type: 'simplify_subtitles', summary: 'ลดความยาวคำบรรยายให้อ่านง่าย', targetSceneIndex: -1 });
+    }
+    if (/voice|เสียง|พากย์/.test(command)) {
+      operations.push({ type: 'update_voice', summary: 'ปรับเสียงเป็นโหมดเสียงสารคดีที่เป็นธรรมชาติ', targetSceneIndex: -1, voiceName: 'Charon', voiceSpeed: 0.96, voiceStyle: 'Clear natural Thai documentary narrator' });
+    }
+    if (/2d|2ดี|motion graphics/.test(command)) {
+      operations.push({ type: 'update_style_2d', summary: 'ปรับทุกฉากเป็นสไตล์ Motion Graphics 2D', targetSceneIndex: -1 });
+    }
+    if (operations.length === 0) {
+      operations.push({
+        type: 'set_vignette_grain',
+        summary: 'ปรับความลึกภาพและฟิล์มเกรนให้เนียนตา',
+        targetSceneIndex: -1,
+        vignette: 0.16,
+        filmGrain: 0.08,
+      });
+    }
+    return {
+      explanation: 'โหมด NOVA Local วิเคราะห์คำสั่งและแปลงเป็นการแก้ไขที่ระบบรองรับโดยไม่ต้องเชื่อม Gemini',
+      affectedParts: Array.from(new Set(operations.map((operation) => String(operation.type)).filter(Boolean))),
+      affectedSceneIndexes: [-1],
+      needsVoiceRegen: operations.some((operation) => operation.type === 'update_voice'),
+      needsPartialRender: true,
+      operations,
+      provider: 'nova-local',
+    };
+  }
+
   const ai = getAiClient();
 
   const prompt = `คุณคือ AI Editor Command Interpreter ของ NOVA AI Studio
@@ -366,6 +470,44 @@ export async function generateOrFixAnimationCode(params: {
   if (!params.errorFeedback) {
     const cached = getCached<Record<string, unknown>>(cacheKey);
     if (cached) return { ...cached, cacheHit: true };
+  }
+
+  if (!hasGeminiKey()) {
+    const code = `const cx = state.width * 0.5;
+const cy = state.height * 0.5;
+const pulse = 0.88 + Math.sin(state.progress * Math.PI * 4) * 0.12;
+ctx.save();
+ctx.translate(cx, cy);
+ctx.scale(pulse, pulse);
+ctx.globalAlpha = 0.18 + state.progress * 0.82;
+ctx.fillStyle = state.primaryColor;
+ctx.beginPath();
+ctx.arc(0, 0, Math.min(state.width, state.height) * 0.16, 0, Math.PI * 2);
+ctx.fill();
+ctx.rotate(state.progress * Math.PI * 2);
+ctx.strokeStyle = state.secondaryColor;
+ctx.lineWidth = Math.max(2, state.width * 0.004);
+ctx.beginPath();
+for (let i = 0; i < 6; i++) {
+  const angle = i * Math.PI / 3;
+  const r = Math.min(state.width, state.height) * (0.24 + i * 0.012);
+  ctx.moveTo(Math.cos(angle) * r * 0.5, Math.sin(angle) * r * 0.5);
+  ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+}
+ctx.stroke();
+ctx.restore();`;
+    const validation = validateAnimationCode(code);
+    const result = {
+      description: 'NOVA Local: ring-and-pulse Canvas 2D animation',
+      code: validation.sanitizedCode,
+      safetyNotes: 'Generated locally with a static safe pattern.',
+      validated: validation.valid,
+      validationErrors: validation.errors,
+      cacheHit: false,
+      provider: 'nova-local',
+    };
+    if (validation.valid) setCached(cacheKey, result);
+    return result;
   }
 
   const ai = getAiClient();

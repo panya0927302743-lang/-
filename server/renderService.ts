@@ -30,6 +30,7 @@ export function sanitizeId(raw: string): string {
 export async function checkRenderCapabilities() {
   let ffmpegVersion = '';
   let hasFfmpeg = false;
+  let hasFfprobe = false;
   let hasThaiFonts = false;
   try {
     const { stdout } = await execFileAsync('ffmpeg', ['-version']);
@@ -40,12 +41,19 @@ export async function checkRenderCapabilities() {
   }
 
   try {
+    await execFileAsync('ffprobe', ['-version']);
+    hasFfprobe = true;
+  } catch {
+    hasFfprobe = false;
+  }
+
+  try {
     hasThaiFonts = fs.existsSync('/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf');
   } catch {
     hasThaiFonts = false;
   }
 
-  return { hasFfmpeg, ffmpegVersion, hasThaiFonts };
+  return { hasFfmpeg, hasFfprobe, ffmpegVersion, hasThaiFonts };
 }
 
 export async function probeMediaFile(filePath: string) {

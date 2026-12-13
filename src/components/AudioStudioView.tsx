@@ -296,7 +296,7 @@ export function AudioStudioView({ initialMode = 'voice' }: { initialMode?: 'voic
                 onChange={(e) => setUseDesignModel(e.target.checked)}
                 className="accent-sky-500"
               />
-              <span>ใช้โหมด Flagship Voice Design (gemini-3.8-flash-tts)</span>
+              <span>ใช้โหมด Gemini Voice Design</span>
             </label>
             <button
               disabled={!ttsAvailable || busySceneId === 'quick'}

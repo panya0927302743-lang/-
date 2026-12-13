@@ -10,7 +10,7 @@
    - รองรับ Camera Pan & Zoom, Keyframe Interpolation, Kinetic Typography ภาษาไทย, Animated Bar/Line Charts, Prism Light Spectrum, Water Molecule Scattering, 2D Presenter, และ Scene Transitions (`crossfade`, `wipe_left`, `zoom_cut`, `slide_up`)
 
 2. **Audio Engine & Voice Studio (`/src/engine/AudioEngine.ts` + `/server/geminiService.ts`)**
-   - Provider Adapter รองรับ Gemini Speech (`gemini-3.8-flash-lite-tts` และ `gemini-3.8-flash-tts` ผ่าน `v1beta` server-side)
+   - Provider Adapter รองรับ Gemini Speech พร้อมตั้งค่า TTS model ผ่าน environment (`gemini-2.5-flash-preview-tts` เป็นค่าเริ่มต้น ผ่าน `v1beta` server-side)
    - รองรับการนำเข้าไฟล์เสียงจริงจากผู้ใช้ (`.wav`, `.mp3`, `.ogg`) และสังเคราะห์เสียงประกอบ PCM WAV จริง (`ocean_ambience`, `whoosh`, `chime`, `riser`, `documentary_pad`)
    - ซิงก์เสียงกับ Playhead บน Timeline แบบเรียลไทม์
 
@@ -32,8 +32,8 @@
 ## API และค่าใช้จ่ายที่อาจเกิดขึ้น
 
 - **GEMINI_API_KEY** (ตั้งค่าในฝั่ง Server / Secrets เท่านั้น ห้ามเปิดเผยใน Frontend):
-  - ใช้สำหรับ AI Director / Idea Lab / Translator (`gemini-4-hydrogen`)
-  - ใช้สำหรับ Thai TTS (`gemini-3.8-flash-lite-tts` / `gemini-3.8-flash-tts`)
+  - ใช้สำหรับ AI Director / Idea Lab / Translator (`GEMINI_TEXT_MODEL`, ค่าเริ่มต้น `gemini-2.5-flash`)
+  - ใช้สำหรับ Thai TTS (`GEMINI_TTS_MODEL` / `GEMINI_TTS_DESIGN_MODEL`)
   - ค่าใช้จ่ายขึ้นอยู่กับโควตาและแพ็กเกจ Gemini API ของผู้ใช้
 - **Firebase (Authentication & Firestore)**:
   - ใช้แพ็กเกจฟรี Spark Tier สำหรับการทดสอบและใช้งานทั่วไป (มีโควตาอ่าน/เขียนรายวันตามเงื่อนไขของ Google Cloud / Firebase)
@@ -51,3 +51,15 @@ npm run dev
 npm run build
 npm start
 ```
+
+## API ที่พร้อมใช้งาน
+
+- `GET /api/health` — สถานะระบบ FFmpeg, FFprobe, ฟอนต์ไทย และ provider
+- `GET /api/status` — provider และ capabilities แบบละเอียด
+- `POST /api/agent/one-idea` — สร้าง director brief และ scene architecture จากหนึ่งไอเดีย
+- `POST /api/agent/editor-command` — แปลงคำสั่งแก้ไขภาษาธรรมชาติเป็น operations
+- `POST /api/agent/code-engine` — สร้าง/แก้ Canvas 2D animation code ภายใต้ sandbox validator
+- `POST /api/audio/tts` / `POST /api/audio/upload` / `POST /api/audio/sfx`
+- `POST /api/render/start` / `POST /api/render/frames` / `POST /api/render/compile`
+
+ระบบมีโหมด `nova-local` อัตโนมัติเมื่อไม่มี `GEMINI_API_KEY` จึงสร้างแผนฉากและโค้ดแอนิเมชันได้โดยไม่พึ่ง API ภายนอก สำหรับ TTS และ Gemini text generation สามารถเชื่อม key ผ่าน `GEMINI_API_KEY`
