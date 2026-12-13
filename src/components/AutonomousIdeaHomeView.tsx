@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Bot,
@@ -60,6 +60,7 @@ export function AutonomousIdeaHomeView() {
     mediaLibrary,
     qualityReport,
     learningProfile,
+    systemHealth,
     updateLearningProfile,
     recordLearningEvent,
     submitProjectFeedback,
@@ -74,6 +75,12 @@ export function AutonomousIdeaHomeView() {
   const [aspectRatio, setAspectRatio] = useState<AspectRatio>(learningProfile.preferredAspectRatio || '16:9');
   const [autoVoice, setAutoVoice] = useState(true);
   const [autoRenderMp4, setAutoRenderMp4] = useState(false);
+
+  useEffect(() => {
+    if (systemHealth?.mode === 'nova-local') {
+      setAutoVoice(false);
+    }
+  }, [systemHealth?.mode]);
 
   const [isRunning, setIsRunning] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -258,13 +265,16 @@ export function AutonomousIdeaHomeView() {
             {/* PART 11: Cost & Provider Transparency */}
             <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400 tabular-nums">
               <span>
-                Provider: <strong className="text-slate-200">Gemini 4 Hydrogen + TTS</strong>
+                Provider:{' '}
+                <strong className="text-slate-200">
+                  {systemHealth?.mode === 'nova-local' ? 'NOVA Local + Local SFX' : 'Gemini AI + TTS'}
+                </strong>
               </span>
               <span>·</span>
               <span>
                 ประมาณการค่าใช้จ่าย:{' '}
                 <strong className={costEstimate.withinBudget ? 'text-emerald-400' : 'text-amber-400'}>
-                  ~${costEstimate.totalEstimatedUsd.toFixed(4)}
+                  ~${systemHealth?.mode === 'nova-local' ? '0.0000' : costEstimate.totalEstimatedUsd.toFixed(4)}
                 </strong>{' '}
                 (งบสูงสุด ${costEstimate.budgetLimitUsd.toFixed(2)})
               </span>

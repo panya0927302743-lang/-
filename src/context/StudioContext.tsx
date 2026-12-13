@@ -49,9 +49,11 @@ export interface SystemHealth {
   geminiConnected: boolean;
   ttsConnected: boolean;
   ffmpegAvailable: boolean;
+  ffprobeAvailable?: boolean;
   ffmpegVersion: string;
   thaiFontsAvailable: boolean;
   storageReady: boolean;
+  mode?: 'gemini-connected' | 'nova-local';
 }
 
 interface StudioContextValue {
