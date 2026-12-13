@@ -1,427 +1,294 @@
-import React, { useState } from 'react';
-import {
-  Activity,
-  BarChart3,
-  BookOpen,
-  Bot,
-  Clapperboard,
-  Clock,
-  Code2,
-  Cpu,
-  Download,
-  FileAudio,
-  Film,
-  FolderKanban,
-  HelpCircle,
-  Home,
-  Image as ImageIcon,
-  Kanban,
-  Languages,
-  Layers,
-  LayoutTemplate,
-  Lightbulb,
-  LogIn,
-  Menu,
-  Mic,
-  Music,
-  Palette,
-  Play,
-  Repeat,
-  Scissors,
-  Settings,
-  Share2,
-  ShieldCheck,
-  Sliders,
-  Sparkles,
-  Subtitles,
-  User,
-  UserCheck,
-  Wand2,
-  X,
-} from 'lucide-react';
-import { AiCreationToolsView } from './components/AiCreationToolsView';
-import { AiEditorCommandPanel } from './components/AiEditorCommandPanel';
-import { AnimationStudioView } from './components/AnimationStudioView';
-import { AudioStudioView } from './components/AudioStudioView';
-import {
-  AgentOrchestratorView,
-  AiCodeEngineView,
-  LearningLoopView,
-  QualityGateView,
-} from './components/AutonomousAgentPanels';
-import { AutonomousIdeaHomeView } from './components/AutonomousIdeaHomeView';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { ProjectBoardView } from './components/ProjectBoardView';
-import { RenderExportView } from './components/RenderExportView';
-import { TimelineEditorView } from './components/TimelineEditorView';
-import { VideoPreviewPlayer } from './components/VideoPreviewPlayer';
-import {
-  BrandKitView,
-  MediaLibraryView,
-  SystemAndCreatorUtilityView,
-  TemplatesView,
-} from './components/WorkspaceToolsViews';
-import { StudioProvider, useStudio } from './context/StudioContext';
-import type { StudioRoute } from './types/studio';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Download, Film, Layers3, Mic2, Play, RotateCcw, Sparkles, WandSparkles } from 'lucide-react';
 
-interface NavGroup {
-  groupTitle: string;
-  items: Array<{
-    id: StudioRoute;
-    label: string;
-    labelEn: string;
-    icon: React.ComponentType<{ className?: string }>;
-  }>;
-}
+type Scene = {
+  id: string;
+  title: string;
+  headline: string;
+  narration: string;
+  subtitle: string;
+  duration: number;
+  accent: string;
+  background: string;
+  motion: 'rise' | 'pan' | 'zoom' | 'slide';
+};
 
-const NAV_GROUPS: NavGroup[] = [
-  {
-    groupTitle: '0. AUTONOMOUS AGENT',
-    items: [
-      { id: 'home', label: 'Idea to Video', labelEn: 'Idea to Video', icon: Home },
-      { id: 'agent_orchestrator', label: 'AI Agent Team (8)', labelEn: 'AI Agent Team', icon: Bot },
-      { id: 'ai_editor', label: 'AI Editor Command', labelEn: 'AI Editor Command', icon: Wand2 },
-      { id: 'ai_code_engine', label: 'AI Code Engine', labelEn: 'AI Code Engine', icon: Code2 },
-      { id: 'quality_gate', label: 'Quality Gate', labelEn: 'Quality Gate', icon: ShieldCheck },
-      { id: 'learning_loop', label: 'Learning & Cost', labelEn: 'Learning & Cost', icon: Cpu },
-    ],
-  },
-  {
-    groupTitle: 'A. WORKSPACE',
-    items: [
-      { id: 'projects', label: 'โปรเจกต์ของฉัน', labelEn: 'Projects & Board', icon: Kanban },
-      { id: 'recent', label: 'โปรเจกต์ล่าสุด', labelEn: 'Recent Projects', icon: Clock },
-      { id: 'templates', label: 'เทมเพลต', labelEn: 'Templates', icon: LayoutTemplate },
-      { id: 'media', label: 'คลังสื่อ', labelEn: 'Media Library', icon: FolderKanban },
-    ],
-  },
-  {
-    groupTitle: 'B. AI CREATION',
-    items: [
-      { id: 'ai_director', label: 'AI Director', labelEn: 'AI Director', icon: Wand2 },
-      { id: 'idea_lab', label: 'Idea Lab', labelEn: 'Idea Lab', icon: Lightbulb },
-      { id: 'script_studio', label: 'Script Studio', labelEn: 'Script Studio', icon: BookOpen },
-      { id: 'storyboard', label: 'Storyboard Studio', labelEn: 'Storyboard', icon: Clapperboard },
-      { id: 'scene_generator', label: 'Scene Generator', labelEn: 'Scene Generator', icon: Layers },
-      { id: 'animation_studio', label: 'Animation Studio', labelEn: 'Animation Studio', icon: Sparkles },
-      { id: 'character_studio', label: 'Character Studio', labelEn: 'Character Studio', icon: UserCheck },
-      { id: 'background_generator', label: 'Background Generator', labelEn: 'Backgrounds', icon: ImageIcon },
-      { id: 'vfx_studio', label: 'Visual Effects Studio', labelEn: 'Visual Effects', icon: Sliders },
-    ],
-  },
-  {
-    groupTitle: 'C. AUDIO STUDIO',
-    items: [
-      { id: 'voice_studio', label: 'Voice Studio', labelEn: 'Voice Studio', icon: Mic },
-      { id: 'tts', label: 'Text-to-Speech', labelEn: 'Text-to-Speech', icon: Activity },
-      { id: 'voice_library', label: 'Voice Library', labelEn: 'Voice Library', icon: User },
-      { id: 'sound_effects', label: 'Sound Effects', labelEn: 'Sound Effects', icon: Music },
-      { id: 'background_audio', label: 'Background Audio', labelEn: 'Background Audio', icon: FileAudio },
-      { id: 'audio_editor', label: 'Audio Editor', labelEn: 'Audio Editor', icon: Sliders },
-    ],
-  },
-  {
-    groupTitle: 'D. VIDEO EDITING',
-    items: [
-      { id: 'timeline', label: 'Timeline Editor', labelEn: 'Timeline Editor', icon: Scissors },
-      { id: 'subtitles', label: 'Subtitle Studio', labelEn: 'Subtitle Studio', icon: Subtitles },
-      { id: 'transitions', label: 'Transition Editor', labelEn: 'Transitions', icon: Repeat },
-      { id: 'preview', label: 'Video Preview', labelEn: 'Video Preview', icon: Play },
-      { id: 'renderer', label: 'Video Renderer', labelEn: 'Video Renderer', icon: Film },
-      { id: 'export_center', label: 'Export Center', labelEn: 'Export Center', icon: Download },
-    ],
-  },
-  {
-    groupTitle: 'E. CREATOR TOOLS',
-    items: [
-      { id: 'brand_kit', label: 'Brand Kit', labelEn: 'Brand Kit', icon: Palette },
-      { id: 'ai_translator', label: 'AI Translator', labelEn: 'AI Translator', icon: Languages },
-      { id: 'repurposing', label: 'Content Repurposing', labelEn: 'Repurposing', icon: Repeat },
-      { id: 'social_export', label: 'Social Media Export', labelEn: 'Social Export', icon: Share2 },
-      { id: 'analytics', label: 'Analytics', labelEn: 'Analytics', icon: BarChart3 },
-      { id: 'publishing', label: 'Publishing Manager', labelEn: 'Publishing', icon: Share2 },
-    ],
-  },
-  {
-    groupTitle: 'F. SYSTEM',
-    items: [
-      { id: 'account', label: 'สมาชิกและบัญชี', labelEn: 'Account', icon: User },
-      { id: 'settings', label: 'การตั้งค่า', labelEn: 'Settings', icon: Settings },
-      { id: 'api_connections', label: 'API Connections', labelEn: 'API Connections', icon: Activity },
-      { id: 'help', label: 'Help Center', labelEn: 'Help Center', icon: HelpCircle },
-    ],
-  },
+type Project = {
+  id: string;
+  title: string;
+  idea: string;
+  style: string;
+  aspectRatio: '16:9' | '9:16' | '1:1';
+  duration: number;
+  fps: number;
+  scenes: Scene[];
+  quality: { score: number; checks: { label: string; passed: boolean }[] };
+};
+
+const presetIdeas = [
+  'ทำไมทะเลถึงเป็นสีฟ้า',
+  'อนาคตของพลังงานสะอาด',
+  'วิธีทำงานของสมองอย่างง่าย',
+  '10 สิ่งที่ทำให้แบรนด์น่าจดจำ',
 ];
 
-function MainViewport() {
-  const { route } = useStudio();
+export default function App() {
+  const [idea, setIdea] = useState('');
+  const [style, setStyle] = useState('Cinematic Documentary');
+  const [aspectRatio, setAspectRatio] = useState<Project['aspectRatio']>('16:9');
+  const [duration, setDuration] = useState(30);
+  const [project, setProject] = useState<Project | null>(null);
+  const [activeScene, setActiveScene] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [command, setCommand] = useState('');
+  const [message, setMessage] = useState('');
+  const [renderUrl, setRenderUrl] = useState('');
+  const [health, setHealth] = useState<Record<string, boolean | string> | null>(null);
+  const playTimer = useRef<number | null>(null);
 
-  switch (route) {
-    case 'home':
-      return <AutonomousIdeaHomeView />;
-    case 'agent_orchestrator':
-      return <AgentOrchestratorView />;
-    case 'ai_editor':
-      return (
-        <div className="space-y-5">
-          <VideoPreviewPlayer compact />
-          <AiEditorCommandPanel />
-        </div>
-      );
-    case 'ai_code_engine':
-      return <AiCodeEngineView />;
-    case 'quality_gate':
-      return <QualityGateView />;
-    case 'learning_loop':
-      return <LearningLoopView />;
-    case 'projects':
-      return <ProjectBoardView />;
-    case 'recent':
-      return <SystemAndCreatorUtilityView route="recent" />;
-    case 'templates':
-      return <TemplatesView />;
-    case 'media':
-      return <MediaLibraryView />;
+  useEffect(() => {
+    fetch('/api/health').then((r) => r.json()).then(setHealth).catch(() => setHealth(null));
+  }, []);
 
-    case 'ai_director':
-      return <AiCreationToolsView key="ai_director" initialTool="ai_director" />;
-    case 'idea_lab':
-      return <AiCreationToolsView key="idea_lab" initialTool="idea_lab" />;
-    case 'script_studio':
-      return <AiCreationToolsView key="script_studio" initialTool="script_studio" />;
+  useEffect(() => {
+    if (!playing || !project) return;
+    playTimer.current = window.setInterval(() => {
+      setActiveScene((current) => (current + 1) % project.scenes.length);
+    }, 3000);
+    return () => {
+      if (playTimer.current) window.clearInterval(playTimer.current);
+    };
+  }, [playing, project]);
 
-    case 'storyboard':
-    case 'scene_generator':
-      return <AnimationStudioView key="storyboard" initialTab="storyboard" />;
-    case 'animation_studio':
-      return <AnimationStudioView key="animation" initialTab="animation" />;
-    case 'character_studio':
-      return <AnimationStudioView key="character" initialTab="character" />;
-    case 'background_generator':
-      return <AnimationStudioView key="background" initialTab="background" />;
-    case 'vfx_studio':
-      return <AnimationStudioView key="vfx" initialTab="vfx" />;
-
-    case 'voice_studio':
-    case 'tts':
-      return <AudioStudioView key="voice" initialMode="voice" />;
-    case 'voice_library':
-      return <AudioStudioView key="library" initialMode="library" />;
-    case 'sound_effects':
-    case 'background_audio':
-      return <AudioStudioView key="sfx" initialMode="sfx" />;
-    case 'audio_editor':
-      return <AudioStudioView key="editor" initialMode="editor" />;
-
-    case 'timeline':
-      return <TimelineEditorView />;
-    case 'subtitles':
-      return <AnimationStudioView key="subtitles" initialTab="subtitles" />;
-    case 'transitions':
-      return <AnimationStudioView key="transitions" initialTab="transitions" />;
-    case 'preview':
-      return <VideoPreviewPlayer />;
-    case 'renderer':
-      return <RenderExportView key="renderer" initialTab="renderer" />;
-    case 'export_center':
-      return <RenderExportView key="export_center" initialTab="export_center" />;
-
-    case 'brand_kit':
-      return <BrandKitView />;
-    case 'ai_translator':
-      return <AiCreationToolsView key="ai_translator" initialTool="ai_translator" />;
-    case 'repurposing':
-    case 'social_export':
-      return <AiCreationToolsView key="repurposing" initialTool="repurposing" />;
-    case 'analytics':
-    case 'publishing':
-    case 'account':
-    case 'settings':
-    case 'api_connections':
-    case 'help':
-      return <SystemAndCreatorUtilityView route={route} />;
-    default:
-      return <AutonomousIdeaHomeView />;
-  }
-}
-
-function StudioShell() {
-  const {
-    route,
-    setRoute,
-    activeProject,
-    user,
-    loginWithGoogle,
-    saveStatus,
-    lang,
-  } = useStudio();
-
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  const currentNavItem = NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === route);
-
-  const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#0F172A] border-r border-white/10">
-      <div className="px-4 py-4 border-b border-white/10 flex items-center justify-between">
-        <button
-          onClick={() => {
-            setRoute('home');
-            setMobileMenuOpen(false);
-          }}
-          className="text-base font-bold tracking-tight text-white whitespace-nowrap shrink-0"
-        >
-          NOVA AI Studio
-        </button>
-        <button
-          onClick={() => setMobileMenuOpen(false)}
-          className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white"
-          aria-label="ปิดเมนู"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      </div>
-
-      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-5">
-        {NAV_GROUPS.map((group) => (
-          <div key={group.groupTitle} className="space-y-1">
-            <div className="px-2.5 text-[11px] font-semibold tracking-wider text-slate-500">
-              {group.groupTitle}
-            </div>
-            <div className="space-y-0.5">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active = route === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() => {
-                      setRoute(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-sky-500/15 text-sky-300'
-                        : 'text-slate-400 hover:text-slate-100 hover:bg-white/5'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span className="truncate">{lang === 'en' ? item.labelEn : item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </nav>
-
-      <div className="p-3 border-t border-white/10 text-xs">
-        {user ? (
-          <button
-            onClick={() => {
-              setRoute('account');
-              setMobileMenuOpen(false);
-            }}
-            className="w-full flex items-center gap-2.5 p-2 rounded-lg hover:bg-white/5 text-left"
-          >
-            {user.photoURL ? (
-              <img
-                src={user.photoURL}
-                alt={user.displayName || 'User'}
-                referrerPolicy="no-referrer"
-                className="w-7 h-7 rounded-full object-cover shrink-0"
-              />
-            ) : (
-              <div className="w-7 h-7 rounded-full bg-sky-500/20 flex items-center justify-center text-sky-300 font-semibold">
-                {user.displayName?.[0] || 'N'}
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="text-white font-medium truncate">{user.displayName || 'Creator'}</div>
-              <div className="text-[11px] text-slate-400 truncate">
-                {saveStatus === 'saving'
-                  ? 'กำลังบันทึก...'
-                  : saveStatus === 'saved'
-                  ? 'ซิงก์ Firestore แล้ว'
-                  : 'บันทึกในเครื่อง'}
-              </div>
-            </div>
-          </button>
-        ) : (
-          <button
-            onClick={loginWithGoogle}
-            className="w-full py-2 px-3 rounded-lg bg-white text-slate-900 font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-slate-200 transition-colors"
-          >
-            <LogIn className="w-3.5 h-3.5" />
-            <span>เข้าสู่ระบบ Google</span>
-          </button>
-        )}
-      </div>
-    </div>
+  const currentScene = useMemo(
+    () => project?.scenes[activeScene] || null,
+    [activeScene, project]
   );
 
+  async function createProject() {
+    if (!idea.trim() || busy) return;
+    setBusy(true);
+    setMessage('');
+    setRenderUrl('');
+    try {
+      const res = await fetch('/api/project/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idea: idea.trim(), style, aspectRatio, duration }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setProject(data.project);
+      setActiveScene(0);
+      setMessage('สร้างโปรเจกต์และ Storyboard สำเร็จ');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'สร้างไม่สำเร็จ');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function editProject() {
+    if (!project || !command.trim()) return;
+    setBusy(true);
+    try {
+      const res = await fetch('/api/project/edit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ project, command }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setProject(data.project);
+      setMessage(`แก้ไขแล้ว: ${command}`);
+      setCommand('');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'แก้ไขไม่สำเร็จ');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function renderProject() {
+    if (!project) return;
+    setBusy(true);
+    setMessage('กำลังสร้างเสียงพากย์และเฟรมวิดีโอด้วย FFmpeg...');
+    setRenderUrl('');
+    try {
+      const res = await fetch('/api/render/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ project }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setRenderUrl(data.url);
+      setMessage('ส่งออก MP4 และตรวจสอบไฟล์สำเร็จ');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Render ไม่สำเร็จ');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const previewClass = aspectRatio === '9:16' ? 'preview portrait' : aspectRatio === '1:1' ? 'preview square' : 'preview';
+
   return (
-    <div className="min-h-screen bg-[#0B0F17] text-slate-100 flex">
-      {/* Desktop Sidebar (256px) */}
-      <aside className="hidden lg:block w-64 shrink-0 sticky top-0 h-screen">
-        {sidebarContent}
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-mark"><Sparkles size={18} /></div>
+          <div><strong>NOVA</strong><span>Free Studio</span></div>
+        </div>
+        <nav>
+          <button className="nav-item active"><WandSparkles size={17} /> สร้างวิดีโอ</button>
+          <button className="nav-item" onClick={() => document.querySelector('.timeline')?.scrollIntoView()}><Layers3 size={17} /> Timeline</button>
+          <button className="nav-item" onClick={() => document.querySelector('.command-box')?.scrollIntoView()}><RotateCcw size={17} /> AI Editor</button>
+          <button className="nav-item" onClick={renderProject} disabled={!project || busy}><Film size={17} /> Export MP4</button>
+        </nav>
+        <div className="system-card">
+          <span className="status-dot" />
+          <div><strong>Fully local</strong><small>{health?.ffmpeg ? 'FFmpeg พร้อม' : 'กำลังตรวจระบบ'}</small></div>
+        </div>
       </aside>
 
-      {/* Mobile Drawer */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-72 max-w-[85vw] h-full">{sidebarContent}</div>
-          <div
-            className="flex-1 bg-black/60"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-        </div>
-      )}
-
-      {/* Main Content Shell */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Clean Top Header */}
-        <header className="sticky top-0 z-30 h-14 px-4 lg:px-6 bg-[#0B0F17]/90 backdrop-blur border-b border-white/10 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-slate-300 hover:bg-white/5"
-              aria-label="เปิดเมนู"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-2 text-xs text-slate-400 min-w-0">
-              <span className="hidden sm:inline truncate max-w-[180px]">{activeProject.title}</span>
-              <span className="hidden sm:inline" aria-hidden="true">/</span>
-              <span className="text-sm font-semibold text-white truncate">
-                {lang === 'en' ? currentNavItem?.labelEn : currentNavItem?.label || 'NOVA Studio'}
-              </span>
-            </div>
+      <main>
+        <header>
+          <div>
+            <small>LOCAL AI ANIMATION WORKSPACE</small>
+            <h1>สร้างวิดีโอจากไอเดีย</h1>
           </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              onClick={() => setRoute('renderer')}
-              className="px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs whitespace-nowrap shrink-0 transition-colors"
-            >
-              Export MP4
+          {project && (
+            <button className="primary export-top" onClick={renderProject} disabled={busy}>
+              <Download size={17} /> ส่งออก MP4
             </button>
-          </div>
+          )}
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
-          <MainViewport />
-        </main>
-      </div>
-    </div>
-  );
-}
+        <section className="generator">
+          <textarea
+            value={idea}
+            onChange={(event) => setIdea(event.target.value)}
+            placeholder="พิมพ์ไอเดีย เช่น ทำไมดวงจันทร์ดูมีสีทอง?"
+          />
+          <button className="primary generate" onClick={createProject} disabled={!idea.trim() || busy}>
+            <WandSparkles size={18} /> {busy ? 'กำลังสร้าง...' : 'สร้างอัตโนมัติ'}
+          </button>
 
-export default function App() {
-  return (
-    <ErrorBoundary>
-      <StudioProvider>
-        <StudioShell />
-      </StudioProvider>
-    </ErrorBoundary>
+          <div className="preset-row">
+            {presetIdeas.map((preset) => (
+              <button key={preset} onClick={() => setIdea(preset)}>{preset}</button>
+            ))}
+          </div>
+
+          <div className="options">
+            <label>สไตล์
+              <select value={style} onChange={(event) => setStyle(event.target.value)}>
+                <option>Cinematic Documentary</option>
+                <option>Educational Motion</option>
+                <option>Minimal 2D</option>
+                <option>Science Explainer</option>
+              </select>
+            </label>
+            <label>อัตราส่วน
+              <select value={aspectRatio} onChange={(event) => setAspectRatio(event.target.value as Project['aspectRatio'])}>
+                <option value="16:9">16:9 Landscape</option>
+                <option value="9:16">9:16 Vertical</option>
+                <option value="1:1">1:1 Square</option>
+              </select>
+            </label>
+            <label>ความยาว
+              <select value={duration} onChange={(event) => setDuration(Number(event.target.value))}>
+                <option value={18}>18 วินาที</option>
+                <option value={30}>30 วินาที</option>
+                <option value={45}>45 วินาที</option>
+                <option value={60}>60 วินาที</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        {message && <div className="message">{message}</div>}
+
+        {project && currentScene && (
+          <>
+            <section className="workspace">
+              <div className="canvas-column">
+                <div className={previewClass} style={{ '--accent': currentScene.accent, '--bg': currentScene.background } as React.CSSProperties}>
+                  <div className="orb orb-one" />
+                  <div className="orb orb-two" />
+                  <div className={`scene-title motion-${currentScene.motion}`}>
+                    <span>{currentScene.title}</span>
+                    <h2>{currentScene.headline}</h2>
+                    <p>{currentScene.subtitle}</p>
+                  </div>
+                  {playing && <div className="scanline" />}
+                </div>
+                <div className="player-controls">
+                  <button className="icon-button" onClick={() => setActiveScene(Math.max(0, activeScene - 1))}>‹</button>
+                  <button className="play-button" onClick={() => setPlaying((value) => !value)}>{playing ? 'Ⅱ' : <Play size={16} fill="currentColor" />}</button>
+                  <button className="icon-button" onClick={() => setActiveScene(Math.min(project.scenes.length - 1, activeScene + 1))}>›</button>
+                  <span>{String(activeScene + 1).padStart(2, '0')} / {String(project.scenes.length).padStart(2, '0')}</span>
+                </div>
+              </div>
+
+              <aside className="inspector">
+                <div className="panel-heading"><div><small>PROJECT</small><strong>{project.title}</strong></div><span>{project.quality.score}%</span></div>
+                <div className="stats">
+                  <div><strong>{project.scenes.length}</strong><span>ฉาก</span></div>
+                  <div><strong>{project.duration}s</strong><span>เวลา</span></div>
+                  <div><strong>{project.fps}</strong><span>FPS</span></div>
+                </div>
+                <div className="checks">
+                  <h3>Quality Check</h3>
+                  {project.quality.checks.map((check) => (
+                    <div key={check.label}><span className={check.passed ? 'pass' : 'fail'}>{check.passed ? '✓' : '!'}</span>{check.label}</div>
+                  ))}
+                </div>
+              </aside>
+            </section>
+
+            <section className="timeline">
+              <div className="section-title"><div><small>TIMELINE</small><h2>Storyboard</h2></div></div>
+              <div className="scene-list">
+                {project.scenes.map((scene, index) => (
+                  <button
+                    key={scene.id}
+                    className={index === activeScene ? 'scene-card active' : 'scene-card'}
+                    onClick={() => setActiveScene(index)}
+                  >
+                    <div className="scene-thumb" style={{ background: `linear-gradient(135deg, ${scene.background}, ${scene.accent})` }}>
+                      <span>{String(index + 1).padStart(2, '0')}</span>
+                    </div>
+                    <strong>{scene.title}</strong>
+                    <small>{scene.duration}s · {scene.motion}</small>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="command-box">
+              <div className="section-title"><div><small>AI EDITOR</small><h2>แก้ไขด้วยคำสั่งภาษาธรรมชาติ</h2></div></div>
+              <div className="command-row">
+                <input
+                  value={command}
+                  onChange={(event) => setCommand(event.target.value)}
+                  onKeyDown={(event) => event.key === 'Enter' && editProject()}
+                  placeholder='เช่น "ทำวิดีโอให้ Cinematic มากขึ้น"'
+                />
+                <button className="secondary" onClick={editProject} disabled={!command.trim() || busy}>แก้ไข</button>
+              </div>
+              {renderUrl && (
+                <a className="download-card" href={renderUrl} download>
+                  <Download size={20} />
+                  <div><strong>ดาวน์โหลด MP4</strong><span>พร้อมคำบรรยายและเสียงพากย์ภาษาไทย</span></div>
+                </a>
+              )}
+            </section>
+          </>
+        )}
+      </main>
+    </div>
   );
 }
