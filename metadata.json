@@ -1,0 +1,6 @@
+{
+  "name": "NOVA AI Studio",
+  "description": "แพลตฟอร์มสร้างแอนิเมชัน วิดีโอสารคดี AI Director เสียงพากย์ภาษาไทย และส่งออกวิดีโอ MP4 จริง พร้อมกระดานงานทีม",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

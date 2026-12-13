@@ -1,0 +1,123 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile and studio preferences for NOVA AI Studio.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "language": { "type": "string", "enum": ["th", "en"] },
+        "defaultFps": { "type": "number" },
+        "defaultAspectRatio": { "type": "string", "enum": ["16:9", "9:16", "1:1"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "language", "defaultFps", "defaultAspectRatio", "createdAt", "updatedAt"]
+    },
+    "Board": {
+      "title": "Board",
+      "description": "Collaborative 3-column project board with shareable link toggle.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 160 },
+        "isShared": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "ownerName", "title", "isShared", "createdAt", "updatedAt"]
+    },
+    "BoardCard": {
+      "title": "BoardCard",
+      "description": "Draggable task/production card inside a collaborative board.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "boardId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 600 },
+        "column": { "type": "string", "enum": ["todo", "in_progress", "done"] },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "9:16", "1:1"] },
+        "assigneeName": { "type": "string", "maxLength": 120 },
+        "linkedProjectId": { "type": "string", "maxLength": 128 },
+        "order": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "boardId", "ownerId", "title", "column", "priority", "aspectRatio", "order", "createdAt", "updatedAt"]
+    },
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "NOVA AI Studio animation project containing scenes, timeline tracks, and render metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 160 },
+        "topic": { "type": "string", "maxLength": 300 },
+        "category": { "type": "string", "maxLength": 64 },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "9:16", "1:1"] },
+        "fps": { "type": "number" },
+        "version": { "type": "number" },
+        "brandKitId": { "type": "string", "maxLength": 128 },
+        "renderStatus": { "type": "string", "enum": ["draft", "rendering", "completed", "error"] },
+        "lastRenderUrl": { "type": "string", "maxLength": 500 },
+        "scenes": { "type": "array" },
+        "tracks": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "aspectRatio", "fps", "version", "renderStatus", "scenes", "tracks", "createdAt", "updatedAt"]
+    },
+    "BrandKit": {
+      "title": "BrandKit",
+      "description": "Reusable brand identity preset for NOVA video projects.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "primaryColor": { "type": "string", "maxLength": 32 },
+        "accentColor": { "type": "string", "maxLength": 32 },
+        "fontFamily": { "type": "string", "maxLength": 80 },
+        "subtitleStyle": { "type": "string", "enum": ["cinematic", "bold_box", "minimal"] },
+        "voicePreset": { "type": "string", "maxLength": 64 },
+        "introText": { "type": "string", "maxLength": 160 },
+        "outroText": { "type": "string", "maxLength": 160 },
+        "logoText": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "primaryColor", "accentColor", "fontFamily", "subtitleStyle", "voicePreset", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile and preferences."
+    },
+    "/boards/{boardId}": {
+      "schema": { "$ref": "#/entities/Board" },
+      "description": "Collaborative project board with optional sharing link."
+    },
+    "/boards/{boardId}/cards/{cardId}": {
+      "schema": { "$ref": "#/entities/BoardCard" },
+      "description": "Draggable cards belonging to a collaborative board."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudioProject" },
+      "description": "User animation studio projects with scenes and timeline tracks."
+    },
+    "/brandKits/{kitId}": {
+      "schema": { "$ref": "#/entities/BrandKit" },
+      "description": "User Brand Kits."
+    }
+  }
+}

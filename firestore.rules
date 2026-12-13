@@ -1,0 +1,243 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerUid(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'language', 'defaultFps', 'defaultAspectRatio', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'language', 'defaultFps', 'defaultAspectRatio', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid) && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.language in ['th', 'en']
+        && data.defaultFps is number && data.defaultFps >= 24 && data.defaultFps <= 60
+        && data.defaultAspectRatio in ['16:9', '9:16', '1:1']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBoard(data, boardId) {
+      return data.keys().hasAll(['id', 'ownerId', 'ownerName', 'title', 'isShared', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'ownerName', 'title', 'isShared', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == boardId
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.isShared is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBoardCard(data, boardId, cardId) {
+      return data.keys().hasAll(['id', 'boardId', 'ownerId', 'title', 'column', 'priority', 'aspectRatio', 'order', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'boardId', 'ownerId', 'title', 'description', 'column', 'priority', 'aspectRatio', 'assigneeName', 'linkedProjectId', 'order', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == cardId
+        && isValidId(data.boardId) && data.boardId == boardId
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && (!('description' in data) || (data.description is string && data.description.size() <= 600))
+        && data.column in ['todo', 'in_progress', 'done']
+        && data.priority in ['low', 'medium', 'high']
+        && data.aspectRatio in ['16:9', '9:16', '1:1']
+        && (!('assigneeName' in data) || (data.assigneeName is string && data.assigneeName.size() <= 120))
+        && (!('linkedProjectId' in data) || (data.linkedProjectId is string && data.linkedProjectId.size() <= 128))
+        && data.order is number && data.order >= 0 && data.order <= 100000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioProject(data, projectId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'aspectRatio', 'fps', 'version', 'renderStatus', 'scenes', 'tracks', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'topic', 'category', 'aspectRatio', 'fps', 'version', 'brandKitId', 'renderStatus', 'lastRenderUrl', 'scenes', 'tracks', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == projectId
+        && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && (!('topic' in data) || (data.topic is string && data.topic.size() <= 300))
+        && (!('category' in data) || (data.category is string && data.category.size() <= 64))
+        && data.aspectRatio in ['16:9', '9:16', '1:1']
+        && data.fps is number && data.fps >= 24 && data.fps <= 60
+        && data.version is number && data.version >= 1 && data.version <= 10000
+        && (!('brandKitId' in data) || (data.brandKitId is string && data.brandKitId.size() <= 128))
+        && data.renderStatus in ['draft', 'rendering', 'completed', 'error']
+        && (!('lastRenderUrl' in data) || (data.lastRenderUrl is string && data.lastRenderUrl.size() <= 500))
+        && data.scenes is list && data.scenes.size() <= 30
+        && (data.scenes.size() == 0 || data.scenes[0] is map)
+        && data.tracks is list && data.tracks.size() <= 20
+        && (data.tracks.size() == 0 || data.tracks[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBrandKit(data, kitId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'primaryColor', 'accentColor', 'fontFamily', 'subtitleStyle', 'voicePreset', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'primaryColor', 'accentColor', 'fontFamily', 'subtitleStyle', 'voicePreset', 'introText', 'outroText', 'logoText', 'createdAt', 'updatedAt'])
+        && isValidId(data.id) && data.id == kitId
+        && isValidId(data.ownerId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.primaryColor is string && data.primaryColor.size() >= 3 && data.primaryColor.size() <= 32
+        && data.accentColor is string && data.accentColor.size() >= 3 && data.accentColor.size() <= 32
+        && data.fontFamily is string && data.fontFamily.size() >= 1 && data.fontFamily.size() <= 80
+        && data.subtitleStyle in ['cinematic', 'bold_box', 'minimal']
+        && data.voicePreset is string && data.voicePreset.size() >= 1 && data.voicePreset.size() <= 64
+        && (!('introText' in data) || (data.introText is string && data.introText.size() <= 160))
+        && (!('outroText' in data) || (data.outroText is string && data.outroText.size() <= 160))
+        && (!('logoText' in data) || (data.logoText is string && data.logoText.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 1. User Profiles (PII Isolated)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwnerUid(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'language', 'defaultFps', 'defaultAspectRatio', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwnerUid(userId);
+    }
+
+    // 2. Collaborative Boards
+    match /boards/{boardId} {
+      allow get: if isValidId(boardId) && isVerified()
+        && (existing().ownerId == request.auth.uid || existing().isShared == true);
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(boardId)
+        && isVerified()
+        && isValidBoard(incoming(), boardId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(boardId)
+        && isVerified()
+        && isValidBoard(incoming(), boardId)
+        && existing().ownerId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'isShared', 'updatedAt']);
+      allow delete: if isValidId(boardId) && isVerified() && existing().ownerId == request.auth.uid;
+
+      // Subcollection: Board Cards (Master Gate checking parent board)
+      match /cards/{cardId} {
+        function parentBoard() {
+          return get(/databases/$(database)/documents/boards/$(boardId)).data;
+        }
+        function canAccessBoard() {
+          return exists(/databases/$(database)/documents/boards/$(boardId))
+            && (parentBoard().ownerId == request.auth.uid || parentBoard().isShared == true);
+        }
+
+        allow get: if isValidId(boardId) && isValidId(cardId) && isVerified() && canAccessBoard();
+        allow list: if isValidId(boardId) && isVerified() && canAccessBoard();
+        allow create: if isValidId(boardId) && isValidId(cardId)
+          && isVerified()
+          && isValidBoardCard(incoming(), boardId, cardId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && canAccessBoard();
+        allow update: if isValidId(boardId) && isValidId(cardId)
+          && isVerified()
+          && isValidBoardCard(incoming(), boardId, cardId)
+          && incoming().id == existing().id
+          && incoming().boardId == existing().boardId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && canAccessBoard()
+          && (
+            (existing().ownerId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'column', 'priority', 'aspectRatio', 'assigneeName', 'linkedProjectId', 'order', 'updatedAt']))
+            || (parentBoard().isShared == true && incoming().diff(existing()).affectedKeys().hasOnly(['column', 'order', 'assigneeName', 'updatedAt']))
+          );
+        allow delete: if isValidId(boardId) && isValidId(cardId)
+          && isVerified()
+          && exists(/databases/$(database)/documents/boards/$(boardId))
+          && (existing().ownerId == request.auth.uid || parentBoard().ownerId == request.auth.uid);
+      }
+    }
+
+    // 3. Studio Projects
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId) && isVerified() && existing().ownerId == request.auth.uid;
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(projectId)
+        && isVerified()
+        && isValidStudioProject(incoming(), projectId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(projectId)
+        && isVerified()
+        && isValidStudioProject(incoming(), projectId)
+        && existing().ownerId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'topic', 'category', 'aspectRatio', 'fps', 'version', 'brandKitId', 'renderStatus', 'lastRenderUrl', 'scenes', 'tracks', 'updatedAt']);
+      allow delete: if isValidId(projectId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    // 4. Brand Kits
+    match /brandKits/{kitId} {
+      allow get: if isValidId(kitId) && isVerified() && existing().ownerId == request.auth.uid;
+      allow list: if isVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(kitId)
+        && isVerified()
+        && isValidBrandKit(incoming(), kitId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(kitId)
+        && isVerified()
+        && isValidBrandKit(incoming(), kitId)
+        && existing().ownerId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'primaryColor', 'accentColor', 'fontFamily', 'subtitleStyle', 'voicePreset', 'introText', 'outroText', 'logoText', 'updatedAt']);
+      allow delete: if isValidId(kitId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+  }
+}
